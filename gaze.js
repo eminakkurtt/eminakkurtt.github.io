@@ -19,11 +19,26 @@ function follow(v){
    img.src='./gaze/'+f+'.webp'
    frames.set(f,null)
  }
+function blueIris(raw,cx,cy){
+ for(let y=cy-28;y<=cy+28;y++)for(let x=cx-28;x<=cx+28;x++){
+   const k=(y*420+x)*4
+   const r=raw[k],g=raw[k+1],b=raw[k+2]
+   const unit=v=>Math.max(0,Math.min(1,v))
+   // Fade into the dark pupil, leaving the bright reflections and whites intact.
+   const mix=unit((r-31)/29)*unit((179-r)/50)*unit((r-g-7)/21)
+   if(!mix)continue
+   const shade=Math.max(0,r-42)*unit((24-Math.hypot(x-cx,y-cy))/5)
+   raw[k]=r+(27+shade*.62-r)*mix
+   raw[k+1]=g+(46+shade*1.02-g)*mix
+   raw[k+2]=b+(67+shade*1.30-b)*mix
+ }
+}
  function capture(f,img){
    frame=f
    ctx.drawImage(img,0,0)
    pc.drawImage(img,1160,335,420,124,0,0,420,124)
    raw=pc.getImageData(0,0,420,124).data
+   for(const cx of tracks[f])blueIris(raw,cx,63)
    paint=pc.createImageData(420,124)
    v.style.opacity='0'
  }
